@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Temporal Access Terminal</title>
+<meta name="color-scheme" content="dark">
+<style>
+  :root { --green:#00ff88; --dim:#00ff8844; }
+  html,body { margin:0; height:100%; background:#000; color:var(--green); font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .wrap { max-width:780px; margin:0 auto; padding:28px; }
+  pre { white-space:pre-wrap; line-height:1.5; }
+  .cursor { display:inline-block; width:10px; background:var(--green); animation:blink 1s steps(1) infinite; margin-left:2px; }
+  @keyframes blink { 50% { opacity:0; } }
+
+  .panel { border:1px solid var(--dim); padding:14px; margin-top:16px; }
+  .row { display:flex; gap:8px; align-items:center; }
+  input[type="text"] {
+    flex:1; background:#000; color:var(--green); border:1px solid var(--green);
+    padding:10px 12px; font:inherit; outline:none;
+  }
+  button {
+    background:#000; color:var(--green); border:1px solid var(--green);
+    padding:10px 14px; font:inherit; cursor:pointer;
+  }
+  button:active { transform:translateY(1px); }
+  .hidden { display:none; }
+  .dim { color:var(--dim); }
+  .error { color:#ff4d4d; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <pre id="terminal"></pre><span class="cursor" id="cursor"></span>
+
+    <div id="auth" class="panel hidden">
+      <div class="row">
+        <input id="pw" type="text" placeholder="Enter password (7–9 letters)" autocomplete="off" />
+        <button id="go">Authorize</button>
+      </div>
+      <div id="msg" class="dim" style="margin-top:10px;"></div>
+    </div>
+
+    <div id="done" class="panel hidden">
+      <pre id="result"></pre>
+      <button id="copy">Copy message</button>
+    </div>
+  </div>
+
+<script>
+/* ==== CONFIG — EDIT THESE ==== */
+const ACCEPTED_PASSWORDS = ["PINOTNO", "PINOTNOIR"]; //
+const DESTINATION_TEXT = `Access Granted.
+
+Proceed to 22 Rue de la Boétie. Look for a silver marker containing a time seal. Scan the seal to receive your next instructions.`; //* ============================= */
+
+const lines = [
+  "> Initiating Secure Channel...",
+  '> Historical Archive: "Grand Crus, 2025 Edition"',
+  "> WARNING: Data corruption detected.",
+  "> Password required: It is the name of a grape variety originating from Burgundy, 7 letters."
+];
+
+const term = document.getElementById("terminal");
+const cursor = document.getElementById("cursor");
+const auth = document.getElementById("auth");
+const pw = document.getElementById("pw");
+const go = document.getElementById("go");
+const msg = document.getElementById("msg");
+const done = document.getElementById("done");
+const result = document.getElementById("result");
+const copyBtn = document.getElementById("copy");
+
+// Typing animation
+let li = 0;
+function typeLine() {
+  if (li >= lines.length) {
+    auth.classList.remove("hidden");
+    pw.focus();
+    return;
+  }
+  const text = lines[li++];
+  let i = 0;
+  const typer = setInterval(() => {
+    term.textContent += text[i++];
+    if (i >= text.length) {
+      clearInterval(typer);
+      term.textContent += "\n";
+      setTimeout(typeLine, 400);
+    }
+  }, 20);
+}
+setTimeout(typeLine, 400);
+
+// Auth logic
+function check() {
+  const val = (pw.value || "").trim().toUpperCase();
+  if (!val) {
+    msg.textContent = "Awaiting input…";
+    return;
+  }
+  if (ACCEPTED_PASSWORDS.includes(val)) {
+    auth.classList.add("hidden");
+    cursor.classList.add("hidden");
+    result.textContent = DESTINATION_TEXT;
+    done.classList.remove("hidden");
+  } else {
+    msg.textContent = "";
+    msg.classList.remove("error");
+    setTimeout(() => {
+      msg.textContent = "ACCESS DENIED. TRY AGAIN.";
+      msg.classList.add("error");
+    }, 100);
+    pw.select();
+  }
+}
+go.addEventListener("click", check);
+pw.addEventListener("keydown", (e) => { if (e.key === "Enter") check(); });
+
+// Copy helper
+copyBtn.addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(result.textContent); copyBtn.textContent = "Copied!"; }
+  catch { copyBtn.textContent = "Copy failed"; }
+  setTimeout(()=>copyBtn.textContent="Copy message", 1500);
+});
+</script>
+</body>
+</html>
